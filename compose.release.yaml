@@ -1,0 +1,14 @@
+# Deploy de uma imagem já publicada no GitHub Container Registry (GHCR).
+# Defina SAFEDOSE_IMAGE antes de executar (veja README).
+services:
+  safedose:
+    image: ${SAFEDOSE_IMAGE:?Defina SAFEDOSE_IMAGE}
+    ports:
+      - "127.0.0.1:8000:8000"
+    environment:
+      SAFEDOSE_DATA_FILE: /data/medications.json
+    volumes:
+      - safedose_data:/data
+
+volumes:
+  safedose_data:
