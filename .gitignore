@@ -1,0 +1,21 @@
+# Python
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.ruff_cache/
+.venv/
+venv/
+.coverage
+
+# Dados pessoais e configuração local
+.env
+.env.*
+!.env.example
+data.json
+*.db
+
+# Artefatos
+*.tar
+*.zip
+dist/
+build/

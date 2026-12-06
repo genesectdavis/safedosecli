@@ -1,30 +1,36 @@
 import pytest
-import sys
-import os
 
-sys.path.append(os.path.abspath("src"))
+from src.medication import MedicationManager
+from src.storage import load_data
 
-from medication import MedicationManager
 
 def test_add_medication():
     manager = MedicationManager()
-    manager.medications = []
-
     manager.add_medication("Dipirona", "08:00")
+    assert manager.list_medications()[0]["name"] == "Dipirona"
 
-    assert len(manager.medications) == 1
-    assert manager.medications[0]["name"] == "Dipirona"
 
 def test_invalid_medication():
     manager = MedicationManager()
-    manager.medications = []
-
     with pytest.raises(ValueError):
-        manager.add_medication("", "")
+        manager.add_medication("", "08:00")
+
+
+def test_invalid_time():
+    manager = MedicationManager()
+    with pytest.raises(ValueError):
+        manager.add_medication("Exemplo", "25:70")
+
 
 def test_mark_taken_invalid_index():
     manager = MedicationManager()
-    manager.medications = []
-
     with pytest.raises(IndexError):
         manager.mark_taken(0)
+
+
+def test_persistence_and_mark_taken():
+    manager = MedicationManager()
+    manager.add_medication("Exemplo", "08:00")
+    manager.mark_taken(0)
+    assert load_data()[0]["taken"] is True
+    assert MedicationManager().get_medication(0)["taken"] is True

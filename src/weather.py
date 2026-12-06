@@ -1,4 +1,7 @@
+"""Consulta opcional à Open-Meteo (sem chave de API)."""
+
 import requests
+
 
 def get_weather():
     url = (
@@ -7,10 +10,8 @@ def get_weather():
     )
 
     response = requests.get(url, timeout=10)
-
     if response.status_code != 200:
-        raise Exception("Erro ao consultar API")
+        raise RuntimeError("Erro ao consultar a API meteorológica")
 
     data = response.json()
-
     return data["current_weather"]["temperature"]
