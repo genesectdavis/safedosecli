@@ -1,0 +1,13 @@
+services:
+  safedose:
+    build: .
+    image: safedose-api:1.2.0
+    ports:
+      - "127.0.0.1:8000:8000"
+    environment:
+      SAFEDOSE_DATA_FILE: /data/medications.json
+    volumes:
+      - safedose_data:/data
+
+volumes:
+  safedose_data:

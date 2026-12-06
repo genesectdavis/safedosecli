@@ -1,4 +1,7 @@
-from medication import MedicationManager
+"""Interface original de linha de comando, preservada no projeto."""
+
+from .medication import MedicationManager
+
 
 def main():
     manager = MedicationManager()
@@ -15,7 +18,11 @@ def main():
         if choice == "1":
             name = input("Nome do medicamento: ")
             time = input("Horário (HH:MM): ")
-            manager.add_medication(name, time)
+            try:
+                manager.add_medication(name, time)
+                print("Medicamento adicionado.")
+            except ValueError as exc:
+                print(f"Erro: {exc}")
 
         elif choice == "2":
             meds = manager.list_medications()
@@ -24,11 +31,16 @@ def main():
                 print(f"{i} - {med['name']} ({med['time']}) [{status}]")
 
         elif choice == "3":
-            index = int(input("Índice: "))
-            manager.mark_taken(index)
+            try:
+                index = int(input("Índice: "))
+                manager.mark_taken(index)
+                print("Medicamento marcado como tomado.")
+            except (ValueError, IndexError) as exc:
+                print(f"Erro: {exc}")
 
         elif choice == "4":
             break
+
 
 if __name__ == "__main__":
     main()
