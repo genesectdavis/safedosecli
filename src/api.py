@@ -46,7 +46,7 @@ def as_read(index: int, medication: dict) -> MedicationRead:
 
 @app.get("/health")
 def health():
-    return {"status": "maintenance", "service": "SafeDose API", "version": VERSION}
+    return {"status": "ok", "service": "SafeDose API", "version": VERSION}
 
 
 @app.get("/medications", response_model=list[MedicationRead])
