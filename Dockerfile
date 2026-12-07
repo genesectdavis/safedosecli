@@ -12,6 +12,7 @@ RUN pip install --no-cache-dir -r requirements.txt \
     && chown appuser:appuser /data
 
 COPY src/ src/
+COPY web/ web/
 COPY VERSION ./VERSION
 USER appuser
 EXPOSE 8000

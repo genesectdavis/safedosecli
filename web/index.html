@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#101e38">
+  <meta name="description" content="SafeDose: painel demonstrativo de gerenciamento de horários de medicamentos.">
+  <title>SafeDose — Painel de medicamentos</title>
+  <link rel="stylesheet" href="/style.css">
+  <script src="/app.js" defer></script>
+</head>
+<body>
+  <div class="app-shell">
+    <aside class="sidebar" aria-label="Navegação principal">
+      <a class="brand" href="#inicio" aria-label="SafeDose, início">
+        <span class="brand-symbol" aria-hidden="true">✚</span>
+        <span>Safe<span class="brand-accent">Dose</span><small>MEDICATION MANAGER</small></span>
+      </a>
+      <div class="sidebar-label">ESPAÇO DE TRABALHO</div>
+      <nav class="sidebar-nav" aria-label="Seções">
+        <a class="nav-item active" href="#inicio"><span aria-hidden="true">▦</span> Visão geral</a>
+        <a class="nav-item" href="#medicamentos"><span aria-hidden="true">▤</span> Medicamentos</a>
+        <a class="nav-item" href="#clima"><span aria-hidden="true">☀</span> Clima</a>
+      </nav>
+      <div class="sidebar-bottom">
+        <div class="sidebar-status"><span id="sidebar-dot" class="status-dot"></span><span id="sidebar-status">Verificando API...</span></div>
+        <p>Projeto acadêmico · Versão <span id="sidebar-version">—</span></p>
+      </div>
+    </aside>
+
+    <main class="main-content" id="inicio">
+      <header class="topbar">
+        <div class="breadcrumb">Painel <span aria-hidden="true">/</span> <strong>Visão geral</strong></div>
+        <div class="topbar-actions">
+          <span id="current-date" class="current-date"></span>
+          <span id="api-indicator" class="api-indicator" role="status"><span class="status-dot"></span> Conectando...</span>
+        </div>
+      </header>
+
+      <div class="page-content">
+        <section class="welcome" aria-labelledby="welcome-title">
+          <div class="welcome-content">
+            <span class="eyebrow"><span class="eyebrow-dot"></span> SEU PAINEL DE CONTROLE</span>
+            <h1 id="welcome-title">Cuide da sua rotina.<br><span>Organize seus horários.</span></h1>
+            <p>Registre seus medicamentos, acompanhe os horários e mantenha tudo organizado em um só lugar.</p>
+            <a class="button button-light" href="#cadastro">+ Adicionar medicamento <span aria-hidden="true">↗</span></a>
+          </div>
+          <div class="welcome-decoration" aria-hidden="true"><span class="orbit orbit-one"></span><span class="orbit orbit-two"></span><span class="pill-art"><span></span></span></div>
+        </section>
+
+        <section class="statistics" aria-label="Resumo dos medicamentos">
+          <article class="stat-card">
+            <span class="stat-icon stat-blue" aria-hidden="true">▣</span>
+            <p class="stat-label">Medicamentos cadastrados</p>
+            <strong class="stat-value" id="total-count">—</strong>
+            <p class="stat-foot">Registros na sua lista</p>
+          </article>
+          <article class="stat-card">
+            <span class="stat-icon stat-green" aria-hidden="true">✓</span>
+            <p class="stat-label">Marcados como tomados</p>
+            <strong class="stat-value" id="taken-count">—</strong>
+            <p class="stat-foot">Registros confirmados</p>
+          </article>
+          <article class="stat-card">
+            <span class="stat-icon stat-amber" aria-hidden="true">◷</span>
+            <p class="stat-label">Ainda não marcados</p>
+            <strong class="stat-value" id="pending-count">—</strong>
+            <p class="stat-foot">Registros pendentes</p>
+          </article>
+        </section>
+
+        <div class="content-grid">
+          <section id="medicamentos" class="panel medications-panel" aria-labelledby="medications-title">
+            <div class="panel-heading">
+              <div><p class="section-kicker">GERENCIAMENTO</p><h2 id="medications-title">Meus medicamentos</h2><p class="section-help">Consulte horários e marque os registros como tomados.</p></div>
+              <button class="icon-button" type="button" id="refresh-button" aria-label="Atualizar lista" title="Atualizar lista">↻</button>
+            </div>
+            <label class="search-wrapper" for="search-input"><span aria-hidden="true">⌕</span><input id="search-input" type="search" placeholder="Buscar medicamento pelo nome" autocomplete="off"></label>
+            <div class="list-head" aria-hidden="true"><span>MEDICAMENTO</span><span>HORÁRIO</span><span>STATUS / AÇÃO</span></div>
+            <div id="medications-list" class="medications-list" aria-live="polite"><div class="empty-state">Carregando medicamentos...</div></div>
+          </section>
+
+          <div class="right-column">
+            <section class="panel add-panel" id="cadastro" aria-labelledby="add-title">
+              <div class="panel-heading panel-heading-compact"><div><p class="section-kicker">NOVO REGISTRO</p><h2 id="add-title">Adicionar medicamento</h2></div><span class="mini-symbol" aria-hidden="true">+</span></div>
+              <form id="medication-form">
+                <label for="medication-name">Nome do medicamento</label>
+                <input id="medication-name" name="name" type="text" maxlength="120" placeholder="Ex.: Medicamento A" required autocomplete="off">
+                <label for="medication-time">Horário programado</label>
+                <input id="medication-time" name="time" type="time" required>
+                <button id="submit-button" class="button button-primary" type="submit">+ Cadastrar medicamento</button>
+              </form>
+            </section>
+            <section class="panel weather-panel" id="clima" aria-labelledby="weather-title">
+              <div class="panel-heading panel-heading-compact"><div><p class="section-kicker">INFORMAÇÕES EXTERNAS</p><h2 id="weather-title">Clima atual</h2></div><span class="weather-glyph" aria-hidden="true">☀</span></div>
+              <div class="weather-reading"><strong id="weather-temperature">—</strong><span id="weather-unit">°C</span></div>
+              <p id="weather-description" class="weather-description">Consultando serviço meteorológico...</p>
+              <p class="weather-foot">Fonte: integração meteorológica da API.</p>
+            </section>
+          </div>
+        </div>
+        <footer class="footer"><span>© SafeDose · Projeto educacional</span><span>Esta ferramenta não fornece orientação médica nem verifica doses.</span></footer>
+      </div>
+    </main>
+  </div>
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+</body>
+</html>

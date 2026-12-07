@@ -10,6 +10,7 @@ from pydantic import BaseModel, Field
 
 from .medication import MedicationManager
 from .weather import get_weather
+from .web import register_web
 
 logging.basicConfig(level=logging.INFO)
 logger = logging.getLogger("safedose")
@@ -104,3 +105,7 @@ def weather():
     except (requests.RequestException, RuntimeError, KeyError, ValueError) as exc:
         logger.warning("Não foi possível consultar o clima: %s", exc)
         raise HTTPException(status_code=503, detail="Serviço meteorológico indisponível") from exc
+
+
+# Interface registrada após os endpoints REST.
+register_web(app)
