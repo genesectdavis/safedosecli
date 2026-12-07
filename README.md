@@ -1,6 +1,6 @@
 # SafeDose — CLI + API REST | Integração DevOps
 
-Versão: **1.2.0**  
+Versão: **1.3.0**  
 Projeto original: **SafeDose CLI** (autor identificado no README anterior: Natan Davis).  
 **Integrantes da dupla:** [preencher integrante 1] e [preencher integrante 2].
 
@@ -172,3 +172,8 @@ Cada integrante deverá fornecer ao Moodle:
 - Material de apresentação, se utilizado.
 
 **Nota:** a dupla deve inserir seus nomes no README e produzir as evidências no GitHub. Este pacote é uma adaptação local; não representa execuções de CI, publicação no GHCR ou colaboração já realizadas.
+
+
+## Interface web (versão 1.3.0)
+
+A interface web em HTML, CSS e JavaScript está disponível em `http://localhost:8000/` e é servida pela mesma aplicação FastAPI. Utiliza os endpoints existentes para listar, cadastrar e marcar medicamentos como tomados, além de consultar o clima. O Swagger continua em `http://localhost:8000/docs`. A versão 1.3.0 adiciona três testes de integração web. Acesse [WEB_SETUP.md](WEB_SETUP.md) para instruções de execução e limitações.
