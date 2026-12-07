@@ -1,179 +1,260 @@
-# SafeDose — CLI + API REST | Integração DevOps
+# SafeDose Web 1.3.0
 
-Versão: **1.3.0**  
-Projeto original: **SafeDose CLI** (autor identificado no README anterior: Natan Davis).  
-**Integrantes da dupla:** [preencher integrante 1] e [preencher integrante 2].
+**Sistema demonstrativo de gerenciamento de medicamentos, com interface web, API REST e pipeline DevOps.**
 
-## 1. Objetivo
+[!\[SafeDose CI/CD](https://github.com/genesectdavis/safedosecli/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/genesectdavis/safedosecli/actions)
 
-Aplicação demonstrativa para registrar horários de medicamentos, listar registros e marcá-los como tomados. O código original em Python foi reaproveitado para disponibilizar uma API REST e demonstrar Git, testes automatizados, integração contínua, geração de artefatos, implantação local e uma verificação de segurança.
+**Repositório:** https://github.com/genesectdavis/safedosecli  
+**Versão atual:** `1.3.0`  
+**Projeto original:** SafeDose CLI — crédito original mantido no histórico do projeto (README anterior: Natan Davis).  
+**Integrantes:** Natan Davis, Davi Nakashima    > \*\*Uso educacional:\*\* a aplicação não realiza prescrição, cálculo nem validação de doses. Não oferece aconselhamento médico, autenticação ou isolamento entre usuários. Utilize somente dados fictícios e não exponha este serviço na internet sem medidas adicionais de segurança.
 
-> **Atenção:** este projeto é didático, não valida doses, não fornece aconselhamento médico e não deve ser exposto publicamente com dados reais. A API não possui autenticação; execute-a somente em ambiente de demonstração controlado.
+## 1\. Visão geral
 
-## 2. Tecnologias
+O SafeDose começou como uma aplicação de linha de comando (CLI) em Python. Foi ampliado com uma **API REST em FastAPI** na série 1.2.x e, na versão **1.3.0**, recebeu uma interface web construída em **HTML, CSS e JavaScript**. O frontend e os endpoints são servidos pelo mesmo processo FastAPI.
 
-- Python 3.12; FastAPI; Uvicorn; Requests
-- Pytest + HTTPX (testes)
-- Ruff (análise estática de qualidade) e Bandit (verificação de segurança)
-- Git, GitHub, GitHub Actions
-- Docker, Docker Compose e GitHub Container Registry (GHCR)
-- Open-Meteo (consulta meteorológica opcional; substituída por mocks nos testes)
+### Funcionalidades
 
-## 3. Funcionalidades e endpoints
+* Cadastrar medicamentos com nome e horário programado.
+* Consultar e pesquisar medicamentos cadastrados.
+* Marcar registros como tomados e acompanhar os totais de cadastrados, tomados e pendentes.
+* Consultar informações meteorológicas pela integração com a Open-Meteo.
+* Consultar a documentação Swagger/OpenAPI e verificar a disponibilidade pelo endpoint `/health`.
+* Preservar dados entre reinicializações do container quando configurado um **volume Docker persistente**.
 
-| Método | Endpoint | Finalidade |
-|---|---|---|
-| GET | `/health` | Verifica se a API está respondendo e informa a versão |
-| GET | `/medications` | Lista medicamentos cadastrados |
-| GET | `/medications/{id}` | Consulta um medicamento pelo índice |
-| POST | `/medications` | Cadastra um medicamento |
-| PATCH | `/medications/{id}/taken` | Marca medicamento como tomado |
-| GET | `/weather` | Consulta temperatura externa via Open-Meteo |
+A interface da versão atual não oferece edição, exclusão, desfazer a marcação ou controle de usuários: essas operações não constam dos endpoints existentes.
 
-Exemplo do corpo para `POST /medications`:
+## 2\. Tecnologias e organização
 
-```json
-{"name":"Exemplo","time":"08:00"}
+|Camada|Tecnologias|
+|-|-|
+|Backend|Python 3.12, FastAPI, Uvicorn|
+|Frontend|HTML, CSS e JavaScript (`fetch`)|
+|Dados|Arquivo JSON; caminho configurável por variável de ambiente|
+|Serviços externos|Open-Meteo|
+|Qualidade|Pytest, Ruff, Bandit|
+|Integração e entrega|Git, GitHub, GitHub Actions|
+|Containerização|Docker, Docker Compose, GitHub Container Registry (GHCR)|
+
+```text
+Navegador (HTML/CSS/JavaScript)
+             |
+             | HTTP / fetch
+             v
+      FastAPI (src/api.py)
+        |      |      |
+        |      |      +--> /weather --> Open-Meteo
+        |      +---------> /health
+        +----------------> /medications --> armazenamento JSON
+             |
+             +--> entrega os arquivos estáticos de web/
 ```
 
-As respostas incluem o índice `id`, o nome, o horário e a propriedade `taken`. Dados inválidos geram HTTP 422; medicamento inexistente gera HTTP 404. A API não fornece dados sensíveis nem informações de dosagem.
+Arquivos relevantes:
 
-Documentação interativa automática: **http://localhost:8000/docs** (Swagger UI) e **http://localhost:8000/openapi.json**.
+* `src/api.py`: rotas REST e integração com a interface.
+* `src/web.py`: disponibilização dos arquivos estáticos.
+* `src/medication.py` e `src/storage.py`: regras e armazenamento dos medicamentos.
+* `src/weather.py`: consulta meteorológica.
+* `web/index.html`, `web/style.css` e `web/app.js`: interface web.
+* `tests/`: testes automatizados, inclusive os três testes web.
+* `.github/workflows/ci.yml`: pipeline CI/CD.
+* `Dockerfile`, `compose.yaml` e `compose.release.yaml`: containerização e implantação.
+* `WEB\_SETUP.md`: detalhes sobre a integração da interface.
 
-## 4. Executar localmente (PowerShell)
+## 3\. Endpoints da API REST
 
-Abra o terminal na raiz do repositório:
+|Método|Rota|Finalidade|
+|-|-|-|
+|`GET`|`/health`|Estado do serviço e versão|
+|`GET`|`/medications`|Lista medicamentos|
+|`POST`|`/medications`|Cadastra medicamento|
+|`GET`|`/medications/{medication\_id}`|Consulta medicamento específico|
+|`PATCH`|`/medications/{medication\_id}/taken`|Marca medicamento como tomado|
+|`GET`|`/weather`|Obtém temperatura externa|
+
+Exemplo de cadastro:
+
+```json
+{"name": "Medicamento de Teste", "time": "08:00"}
+```
+
+A aplicação também disponibiliza a **homepage `/`** e recursos estáticos da interface. A documentação interativa permanece em `/docs`.
+
+## 4\. Executar localmente com Python
+
+Na raiz do repositório, usando **PowerShell**:
 
 ```powershell
 py -3.12 -m venv .venv
-.\.venv\Scripts\Activate.ps1
+.\\.venv\\Scripts\\Activate.ps1
 python -m pip install -r requirements-dev.txt
-python -m uvicorn src.api:app --reload
+python -m uvicorn src.api:app --host 127.0.0.1 --port 8000
 ```
 
-Se `py -3.12` não estiver disponível, utilize uma versão compatível do Python 3.11+ com `python -m venv .venv`.
+Caso o lançador `py -3.12` não esteja disponível, use uma instalação compatível de Python 3.11 ou superior para criar o ambiente virtual.
 
-Em outro terminal, teste:
+Acesse:
+
+* **Site:** http://localhost:8000/
+* **Swagger:** http://localhost:8000/docs
+* **Health check:** http://localhost:8000/health
+
+A CLI original continua acessível por `python -m src.main`.
+
+### Testar endpoints no PowerShell
 
 ```powershell
 Invoke-RestMethod http://localhost:8000/health
-Invoke-RestMethod -Method Post -Uri http://localhost:8000/medications `
-  -ContentType 'application/json' -Body '{"name":"Exemplo","time":"08:00"}'
 Invoke-RestMethod http://localhost:8000/medications
-Invoke-RestMethod -Method Patch -Uri http://localhost:8000/medications/0/taken
+Invoke-RestMethod -Method Post http://localhost:8000/medications `
+  -ContentType 'application/json' `
+  -Body '{"name":"Medicamento de Teste","time":"08:00"}'
 ```
 
-**CLI original:** `python -m src.main`. A mesma lógica de negócios é utilizada pelo CLI e pela API. O CLI não implementava a consulta de clima no menu, embora a função `get_weather()` estivesse presente no projeto original.
+O armazenamento é feito em JSON. Para escolher o arquivo, defina `SAFEDOSE\_DATA\_FILE` antes de iniciar o serviço.
 
-**Armazenamento:** por padrão, os registros são gravados em `data.json` na raiz do projeto; esse arquivo é ignorado pelo Git. Defina `SAFEDOSE_DATA_FILE` para escolher outro destino, por exemplo:
+## 5\. Testes automatizados, qualidade e segurança
 
-```powershell
-$env:SAFEDOSE_DATA_FILE = "$HOME\safedose-dados.json"
-```
-
-Se o `data.json` já estava versionado no repositório antigo, proteja os dados e remova-o **apenas do índice Git** antes de publicar: `git rm --cached data.json`. Isso não apaga o arquivo local.
-
-## 5. Testes e qualidade
+Instale as dependências de desenvolvimento e execute:
 
 ```powershell
 python -m pytest -q
-ruff check .
-bandit -q -r src -ll
+python -m ruff check .
+python -m bandit -q -r src -ll
 ```
 
-O projeto inclui **14 testes automatizados** de regras de negócio, persistência, API e clima. Cada teste utiliza arquivo temporário; as chamadas à Open-Meteo são simuladas. Portanto, o pipeline não precisa de conexão externa para validar o clima.
+**Resultados validados na versão 1.3.0:**
 
-## 6. Docker e Compose: implantação local
+* **Pytest:** 17 testes aprovados (14 originais + 3 de integração web).
+* **Ruff:** `All checks passed!`.
+* **Bandit:** sem alertas com os parâmetros utilizados (`-ll`, severidade média/alta).
 
-Na raiz do projeto:
+O Pytest apresentou um aviso de depreciação relacionado à integração `starlette.testclient`/`httpx`; o aviso **não impediu a aprovação dos 17 testes**.
+
+## 6\. Executar no Docker
+
+### Opção A — Build local com Docker Compose
 
 ```powershell
 docker compose up --build -d
 docker compose ps
 Invoke-RestMethod http://localhost:8000/health
-docker compose logs safedose
 ```
 
-Para interromper sem perder o volume de dados:
+Para encerrar sem eliminar o volume de dados:
 
 ```powershell
 docker compose down
 ```
 
-**Não use `docker compose down -v` se quiser preservar os registros.** O serviço utiliza um volume `safedose_data` e expõe a porta somente em `127.0.0.1:8000`, evitando exposição a toda a rede.
+**Não use `docker compose down -v` caso deseje preservar o volume.**
 
-## 7. Git, colaboração e Pull Requests
+### Opção B — Imagem oficial publicada no GHCR
 
-Estratégia: **GitHub Flow**.
+Imagem da versão 1.3.0:
 
-1. `main` deve permanecer estável, integrada e com CI passando.
-2. Cada integrante cria sua branch, por exemplo `feature/api` e `feature/docker`.
-3. Commits descritivos, como `feat: adicionar endpoint de saude` ou `test: testar cadastro invalido`.
-4. Cada branch é enviada para o GitHub e integrada por **Pull Request**, preferencialmente com revisão do outro integrante.
-5. Preservar histórico de branches, commits, autores e PRs como evidência de colaboração.
-
-## 8. Pipeline de CI/CD (`.github/workflows/ci.yml`)
-
-Executa automaticamente em `push` e `pull_request`:
-
-1. Checkout do repositório.
-2. Preparação do Python 3.12 e instalação das dependências.
-3. Análise estática do código com Ruff.
-4. Verificação de segurança com Bandit.
-5. Execução dos 14 testes Pytest; falhas interrompem o job.
-6. Construção da imagem Docker identificada pelo SHA do commit.
-7. Exportação da imagem como artefato `safedose-api-<SHA>` no GitHub Actions.
-8. Em **push na branch `main`**, publicação no GHCR com tags `1.2.0`, `sha-<SHA>` e `latest`.
-
-Para publicar no GHCR, as configurações do repositório devem permitir execução de Actions e escrita de pacotes pelo `GITHUB_TOKEN` (`packages: write`). Verifique as permissões da organização/repositório se a etapa de publicação apresentar erro. A imagem **não foi publicada por esta entrega de código**; a publicação só ocorrerá após um `push` autorizado para a `main` com o workflow executado no GitHub.
-
-### Evidência de falha controlada (necessária para a avaliação)
-
-1. Registre uma execução **bem-sucedida** do pipeline na branch de trabalho.
-2. Em uma branch separada (`demo/falha-ci`), altere **temporariamente** um teste, por exemplo: em `tests/test_api.py`, mude a expectativa do status de criação de `201` para `200`.
-3. Faça `commit` e `push`; o Pytest deverá falhar e impedir a construção do artefato. Guarde o link/captura da execução com falha.
-4. Corrija a asserção de volta para `201`, faça outro commit e `push`. Guarde a execução verde e mostre no histórico a causa e a correção.
-5. Integre apenas a versão corrigida por Pull Request.
-
-Esta falha **ainda não foi executada no GitHub**; é um roteiro para a dupla produzi-la e documentá-la de verdade.
-
-## 9. Entrega, deploy e rollback
-
-**Construção** = criar imagem Docker a partir do código; **teste** = validar comportamentos e segurança; **entrega** = publicar a imagem versionada no GHCR; **implantação** = iniciar container usando a imagem entregue.
-
-Para executar uma imagem publicada, defina `SAFEDOSE_IMAGE` com o nome real do repositório em **minúsculas**:
-
-```powershell
-$env:SAFEDOSE_IMAGE = "ghcr.io/USUARIO/REPOSITORIO:1.2.0"
-docker compose -f compose.release.yaml pull
-docker compose -f compose.release.yaml up -d
+```text
+ghcr.io/genesectdavis/safedosecli:1.3.0
 ```
 
-Para atualizar, publique uma versão nova (por exemplo `1.2.1`), modifique a variável para a nova tag e execute `pull` e `up -d` novamente. **Rollback:** mude a variável de volta para uma tag anterior, faça `pull` e `up -d`. O volume mantém os dados, mas migrações de schema não são implementadas neste projeto simples.
+Para baixar e executar em uma porta alternativa (exemplo `8004`):
 
-## 10. Observabilidade e segurança
+```powershell
+docker pull ghcr.io/genesectdavis/safedosecli:1.3.0
 
-- `GET /health` permite verificar disponibilidade da API (não garante funcionamento de serviços externos).
-- Logs do Uvicorn e eventos de cadastro/atualização podem ser consultados com `docker compose logs`.
-- Ruff identifica problemas de código; Bandit verifica padrões potencialmente inseguros no Python.
-- `.gitignore` e `.dockerignore` evitam publicar dados locais, caches e arquivos `.env`.
-- Contêiner executa como usuário não-root; porta publicada somente em loopback.
-- Não adicionar segredos diretamente ao repositório. Se forem necessários, utilizar GitHub Secrets.
+docker run -d --name safedose-ghcr-web `
+  -p 127.0.0.1:8004:8000 `
+  -e SAFEDOSE\_DATA\_FILE=/data/medications.json `
+  -v safedose\_ghcr\_web\_data:/data `
+  ghcr.io/genesectdavis/safedosecli:1.3.0
 
-## 11. Evidências e entrega acadêmica
+Invoke-RestMethod http://localhost:8004/health
+```
 
-Cada integrante deverá fornecer ao Moodle:
+Depois, abra o site em **http://localhost:8004/** e o Swagger em **http://localhost:8004/docs**.
 
-- Link público ou acessível ao professor do repositório GitHub (com código, README e workflows).
-- Capturas/links dos Pull Requests e do histórico de colaboração de ambos.
-- Link/captura do CI **com sucesso** e **com falha real**, explicando o erro e a correção.
-- Link/identificação da imagem versionada no GHCR e demonstração da API em Docker.
-- PDF de evidências com tecnologias, estratégia de branches, pipeline, testes e deploy.
-- Material de apresentação, se utilizado.
+> Se já existir um container chamado `safedose-ghcr-web`, não execute um segundo `docker run` com esse nome. Confira seu estado com `docker ps -a` e use `docker start` ou `docker restart` conforme necessário.
 
-**Nota:** a dupla deve inserir seus nomes no README e produzir as evidências no GitHub. Este pacote é uma adaptação local; não representa execuções de CI, publicação no GHCR ou colaboração já realizadas.
+### Persistência após reinicialização
+
+O volume nomeado mantém os registros independentemente do ciclo de vida do processo no container.
+
+```powershell
+docker restart safedose-ghcr-web
+Invoke-RestMethod http://localhost:8004/health
+```
+
+Após recarregar a interface, os dados previamente cadastrados devem continuar visíveis. Na demonstração acadêmica, **dois registros fictícios permaneceram marcados como tomados** após o reinício.
+
+## 7\. Pipeline GitHub Actions (CI/CD)
+
+Workflow: [`.github/workflows/ci.yml`](https://github.com/genesectdavis/safedosecli/blob/main/.github/workflows/ci.yml).
+
+O pipeline é acionado por `push` e `pull\_request`. Suas etapas incluem:
+
+1. Checkout do repositório e preparação do Python 3.12.
+2. Instalação das dependências.
+3. Verificação de qualidade com Ruff.
+4. Análise estática de segurança com Bandit.
+5. Execução dos testes Pytest.
+6. Construção da imagem Docker e disponibilização como artefato versionado pelo SHA.
+7. Em `push` na branch `main`, autenticação e publicação no GHCR com tags de versão, `sha-<commit>` e `latest`.
+
+**Evidências registradas no GitHub Actions:**
+
+|Execução|Resultado|Finalidade|
+|-|-|-|
+|`#19`|Sucesso|Pipeline inicial da API REST|
+|`#21`|Falha proposital|Regressão controlada: `/health` retornou `maintenance` em vez de `ok`|
+|`#22`|Sucesso|Reversão da regressão e recuperação do CI|
+|`#29`|Sucesso|Integração da versão 1.2.1 na `main`|
+|`#32`|Sucesso|Integração e publicação do SafeDose Web 1.3.0 na `main`|
+
+[Consultar o histórico de execuções](https://github.com/genesectdavis/safedosecli/actions).
+
+## 8\. Git, Pull Requests e versionamento
+
+O projeto utiliza branches de trabalho, commits descritivos e Pull Requests. Exemplos do histórico:
+
+* [PR #3 — API REST e pipeline DevOps](https://github.com/genesectdavis/safedosecli/pull/3)
+* [PR #4 — Integração da API 1.2.0 à main](https://github.com/genesectdavis/safedosecli/pull/4)
+* [PR #5 — Versão 1.2.1](https://github.com/genesectdavis/safedosecli/pull/5)
+* [PR #6 — Interface web 1.3.0](https://github.com/genesectdavis/safedosecli/pull/6)
+
+A branch `demo/ci-failure` foi utilizada apenas para demonstrar uma falha controlada, sem incorporar a regressão à `main`.
+
+Atribuição de tarefas, revisões e autores de commits devem refletir a participação efetiva de cada integrante; não se deve registrar revisão que não ocorreu.
+
+## 9\. Deploy, atualização e rollback
+
+Foi demonstrada a atualização **1.2.0 → 1.2.1** e o retorno **1.2.1 → 1.2.0**, utilizando imagens previamente publicadas e o endpoint `/health` para verificar a versão ativa na porta `8001`.
+
+Para reproduzir o procedimento em ambiente de demonstração **sem dados a preservar**, substitua o container por uma imagem versionada. Por exemplo:
+
+```powershell
+docker stop safedose-ghcr
+docker rm safedose-ghcr
+docker run -d --name safedose-ghcr -p 127.0.0.1:8001:8000 `
+  ghcr.io/genesectdavis/safedosecli:1.2.1
+Invoke-RestMethod http://localhost:8001/health
+```
+
+O retorno à versão 1.2.0 utiliza a mesma sequência de `stop`, `rm` e `run`, alterando apenas a tag para `:1.2.0`.
+
+**Atenção:** esta demonstração comprova rollback da **versão do serviço**, não rollback do armazenamento. Em ambientes com dados, utilize um volume persistente e uma estratégia específica de backup e migração de dados.
+
+## 10\. Observabilidade, segurança e limites
+
+* O endpoint `/health` informa disponibilidade da API e número de versão, mas não substitui monitoramento completo.
+* Logs podem ser consultados com `docker logs safedose-ghcr-web` ou `docker compose logs`.
+* `Ruff` e `Bandit` realizam verificações estáticas, não uma auditoria integral de segurança.
+* Use a porta `127.0.0.1` para testes locais e não exponha o serviço à internet.
+* O JSON e o volume Docker destinam-se a dados fictícios, sem autenticação e sem garantia de adequação clínica.
+
+## 11\. Evidências e entrega acadêmica
+
+O relatório PDF de evidências documenta as execuções do GitHub Actions, a falha controlada e sua correção, os testes automatizados, a publicação no GHCR, a implantação, o rollback, o dashboard e a persistência após `docker restart`.
 
 
-## Interface web (versão 1.3.0)
 
-A interface web em HTML, CSS e JavaScript está disponível em `http://localhost:8000/` e é servida pela mesma aplicação FastAPI. Utiliza os endpoints existentes para listar, cadastrar e marcar medicamentos como tomados, além de consultar o clima. O Swagger continua em `http://localhost:8000/docs`. A versão 1.3.0 adiciona três testes de integração web. Acesse [WEB_SETUP.md](WEB_SETUP.md) para instruções de execução e limitações.
